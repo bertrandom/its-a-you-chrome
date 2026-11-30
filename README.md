@@ -33,6 +33,13 @@ creates `./data/localhost.crt` / `localhost.key` (self-signed, valid for
 Options: `--port 9443`, `--host 0.0.0.0` (repeatable; needed to record clients
 on other machines), `--data-dir PATH`, `-v`.
 
+To serve a real certificate instead (e.g. a Let's Encrypt wildcard), pass
+`--cert fullchain.pem --key privkey.pem`. The server does the TLS handshake
+itself, so don't put a proxy like nginx in front of it: the proxy would do
+the handshake and the server would record the proxy's ClientHello instead of
+the client's. [`deploy/`](deploy) has the systemd unit and certbot hook used
+for `https://itsayou.smittn.com:8443` on nuke.
+
 The same port also accepts plaintext: `http://localhost:8443/json` (HTTP/1.1)
 and HTTP/2 with prior knowledge (`curl --http2-prior-knowledge`).
 

@@ -33,8 +33,11 @@ def make_ssl_context(cert: Path, key: Path) -> ssl.SSLContext:
     return ctx
 
 
-async def run(host: list[str], port: int, data_dir: Path) -> None:
-    cert, key = ensure_certificate(data_dir)
+async def run(host: list[str], port: int, data_dir: Path,
+              cert: Path | None = None, key: Path | None = None) -> None:
+    data_dir.mkdir(parents=True, exist_ok=True)
+    if cert is None:
+        cert, key = ensure_certificate(data_dir)
     store = Store(data_dir / "results.db")
     server = FingerprintServer(App(store), make_ssl_context(cert, key))
     srv = await asyncio.start_server(server.handle, host=host, port=port,
@@ -46,7 +49,8 @@ async def run(host: list[str], port: int, data_dir: Path) -> None:
         "  open  https://localhost:%d/          (HTML)\n"
         "        https://localhost:%d/json      (JSON)\n"
         "        https://localhost:%d/results   (history and compare)\n"
-        "  data  %s", names, port, port, port, data_dir.resolve())
+        "  cert  %s\n"
+        "  data  %s", names, port, port, port, cert, data_dir.resolve())
     async with srv:
         await srv.serve_forever()
 
@@ -64,13 +68,21 @@ def main() -> None:
     parser.add_argument("--data-dir", type=Path, default=Path("data"),
                         help="where the certificate and results.db live "
                              "(default ./data)")
+    parser.add_argument("--cert", type=Path, default=None,
+                        help="PEM certificate chain to serve (e.g. a Let's "
+                             "Encrypt fullchain.pem); default: a self-signed "
+                             "localhost certificate in --data-dir")
+    parser.add_argument("--key", type=Path, default=None,
+                        help="PEM private key for --cert")
     parser.add_argument("-v", "--verbose", action="store_true")
     args = parser.parse_args()
+    if (args.cert is None) != (args.key is None):
+        parser.error("--cert and --key go together")
     logging.basicConfig(level=logging.DEBUG if args.verbose else logging.INFO,
                         format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
     try:
         asyncio.run(run(args.host or ["127.0.0.1", "::1"], args.port,
-                        args.data_dir))
+                        args.data_dir, args.cert, args.key))
     except KeyboardInterrupt:
         pass
 

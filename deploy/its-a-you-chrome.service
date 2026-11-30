@@ -1,0 +1,39 @@
+# its-a-you-chrome on nuke: https://itsayou.smittn.com:8443, terminating TLS itself
+# (no nginx in front, so the recorded ClientHello is the client's own).
+#
+# The Let's Encrypt key is root-only; LoadCredential copies it into a private
+# per-service directory (%d) that only this service can read, at every start.
+#
+# Install (and after every code update, rerun the uv sync and restart):
+#   cd /web/its-a-you-chrome && uv sync --frozen --no-dev
+#   sudo cp /web/its-a-you-chrome/deploy/its-a-you-chrome.service /etc/systemd/system/
+#   sudo cp /web/its-a-you-chrome/deploy/certbot-deploy-hook.sh /etc/letsencrypt/renewal-hooks/deploy/its-a-you-chrome.sh
+#   sudo systemctl daemon-reload && sudo systemctl enable --now its-a-you-chrome
+#
+# Then: systemctl status its-a-you-chrome, journalctl -u its-a-you-chrome -f
+
+[Unit]
+Description=its-a-you-chrome (TLS / HTTP/2 fingerprint echo server)
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=bertrand
+WorkingDirectory=/web/its-a-you-chrome
+Environment=PYTHONUNBUFFERED=1
+LoadCredential=fullchain.pem:/etc/letsencrypt/live/smittn.com/fullchain.pem
+LoadCredential=privkey.pem:/etc/letsencrypt/live/smittn.com/privkey.pem
+# Run the venv's entry point directly, not `uv run`: nuke's uv is a snap, and
+# snap moves its children into their own cgroup, outside this service (logs
+# then miss `journalctl -u`, and stop/restart can leave the process running).
+ExecStart=/web/its-a-you-chrome/.venv/bin/its-a-you-chrome \
+    --host 0.0.0.0 --host :: --port 8443 \
+    --cert %d/fullchain.pem --key %d/privkey.pem \
+    --data-dir /web/its-a-you-chrome/data
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
