@@ -223,6 +223,7 @@ def compare(a: dict[str, Any], b: dict[str, Any]) -> list[Section]:
                 lambda r: _plain(_get(r, "tls.application_settings"))),
             lst("Certificate compression",
                 lambda r: _plain(_get(r, "tls.compress_certificate"))),
+            lst("Trust anchors", lambda r: _plain(_get(r, "tls.trust_anchors"))),
             lst("PSK key exchange modes",
                 lambda r: _plain(_get(r, "tls.psk_key_exchange_modes"))),
             lst("Compression methods",

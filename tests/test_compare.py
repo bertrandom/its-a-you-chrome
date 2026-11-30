@@ -98,3 +98,21 @@ def test_http1_record_without_http2_or_tls():
     r = rows(compare(a, b))
     assert r["SETTINGS"].status == DIFFER
     assert r["Cipher suites"].status == DIFFER
+
+
+def test_trust_anchors_decoded_and_order_checked():
+    chrome = _record("chrome_158_headless")
+    clone = _record("its_a_me_chrome_document")
+    ids = chrome["tls"]["trust_anchors"]
+    assert len(ids) == 28
+    assert ids[:2] == ["44947.2.1", "44947.2.6"]
+    assert "52580.200109.1.7" in ids and "11129.9.1" in ids
+    r = rows(compare(chrome, clone))
+    # its-a-me-chrome sends the same IDs as Chrome 158, but shuffled
+    assert sorted(clone["tls"]["trust_anchors"]) == sorted(ids)
+    assert r["Trust anchors"].status == REORDERED
+    assert rows(compare(chrome, copy.deepcopy(chrome)))["Trust anchors"].status == MATCH
+    # records saved before trust anchors were decoded have no such key
+    old = copy.deepcopy(chrome)
+    del old["tls"]["trust_anchors"]
+    assert rows(compare(old, chrome))["Trust anchors"].status == DIFFER

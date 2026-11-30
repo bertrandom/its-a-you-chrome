@@ -136,3 +136,17 @@ def test_rejects_non_tls():
         tls.record_layer_needed(b"GET / HTTP/1.1\r\n")
     with pytest.raises(tls.ClientHelloError):
         tls.parse_client_hello(_record(b"\x01\x00\x00\x10" + b"\x03\x03"))
+
+
+def test_trust_anchors_extension():
+    _, raw = load("chrome_158_headless")
+    h = tls.parse_client_hello(raw)
+    ext = next(e for e in h["extensions"] if e["type"] == 0xCA34)
+    assert ext["name"] == "trust_anchors"
+    assert h["trust_anchors"][0] == "44947.2.1"
+    assert h["trust_anchors"][-1] == "11129.9.15"
+    assert tls.parse_client_hello(load("curl_8.7.1_macos")[1])["trust_anchors"] == []
+    # list<2> of TrustAnchorID<1>; the last arc must not have its high bit set
+    assert tls._parse_extension(0xCA34, bytes.fromhex("0004" "03820001")) == {
+        "trust_anchors": ["256.1"]}
+    assert tls._parse_extension(0xCA34, bytes.fromhex("0002" "0182"))["parse_error"]

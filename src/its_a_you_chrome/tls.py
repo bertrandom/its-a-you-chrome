@@ -155,6 +155,11 @@ def _parse_extension(ext_type: int, data: bytes) -> dict[str, Any]:
             out["padding_length"] = len(data)
         elif ext_type == 65281:
             out["renegotiated_connection"] = r.vec(1).hex()
+        elif ext_type == 0xCA34:  # trust_anchors: TrustAnchorID<1..2^8-1> list<2>
+            ids = _Reader(r.vec(2))
+            out["trust_anchors"] = []
+            while ids.remaining():
+                out["trust_anchors"].append(_relative_oid(ids.vec(1)))
         elif ext_type == 65037 and data:
             # ECH outer: type(1) kdf(2) aead(2) config_id(1) enc<2> payload<2>
             out["ech_type"] = r.u8()
@@ -167,6 +172,19 @@ def _parse_extension(ext_type: int, data: bytes) -> dict[str, Any]:
     except ClientHelloError:
         out["parse_error"] = True
     return out
+
+
+def _relative_oid(data: bytes) -> str:
+    """Dotted form of a BER relative OID (base-128 arcs), e.g. ``44947.2.1``."""
+    arcs, cur = [], 0
+    for b in data:
+        cur = (cur << 7) | (b & 0x7F)
+        if not b & 0x80:
+            arcs.append(cur)
+            cur = 0
+    if data and data[-1] & 0x80:
+        raise ClientHelloError("truncated trust anchor ID")
+    return ".".join(map(str, arcs))
 
 
 def _parse_protocol_list(data: bytes) -> list[str]:
@@ -271,6 +289,7 @@ def parse_client_hello(raw: bytes) -> dict[str, Any]:
         "application_settings": (
             ext_field(17613, "protocols") or ext_field(17513, "protocols") or []
         ),
+        "trust_anchors": ext_field(0xCA34, "trust_anchors", []),
         "grease": grease,
         "length": len(body) + 4,
         "raw": raw.hex(),
