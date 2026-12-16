@@ -1,7 +1,7 @@
 # its-a-you-chrome
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/bertrandom/its-a-you-chrome/main/assets/chrome.jpg" alt="A cartoon web server holds up a mirror to a Chrome logo in a red cap and overalls and says &quot;It's-a you, Chrome!&quot; in a pixel-art desert with a T-rex and pterodactyls" width="830">
+  <img src="assets/chrome.jpg" alt="A cartoon web server holds up a mirror to a Chrome logo in a red cap and overalls and says &quot;It's-a you, Chrome!&quot; in a pixel-art desert with a T-rex and pterodactyls" width="830">
 </p>
 
 A local server that records every request it gets and echoes back the
