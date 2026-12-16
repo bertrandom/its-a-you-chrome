@@ -3,7 +3,7 @@
 A local server that records every request it gets and echoes back the
 request's network fingerprint, like [browserleaks.com/tls](https://browserleaks.com/tls)
 and [tls.browserleaks.com/json](https://tls.browserleaks.com/json). It was
-built to check that [`its-a-me-chrome`](../its-a-me-chrome) really looks like
+built to check that [`its-a-me-chrome`](https://github.com/bertrandom/its-a-me-chrome) really looks like
 Chrome on the wire, so every ordered detail is recorded exactly as sent.
 
 * **TLS ClientHello**: record and client version, cipher suites, extensions
